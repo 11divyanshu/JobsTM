@@ -14,9 +14,28 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
+      <Stack   screenOptions={{
+        gestureEnabled: true,
+      }} >
+        
+        {/* <Stack.Screen name="initialscreen" options={{ headerShown: false }} /> */}
+        <Stack.Screen name="authenticator" options={{ headerShown: false }} />
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        <Stack.Screen name="login" options={{ headerShown: false }} />
+        <Stack.Screen name="register" options={{ headerShown: false }} />
+        <Stack.Screen name="logincompany" options={{ headerShown: false }} />
+        <Stack.Screen name="registercompany" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(companyTabs)" options={{ headerShown: false }} />
         <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+         <Stack.Screen name="jobdetails" options={{ headerShown: false }} />
+         <Stack.Screen name="postJob" options={{ headerShown: false }} />
+         <Stack.Screen name="editJob" options={{ headerShown: false }} />
+         <Stack.Screen name="viewApplicants" options={{ headerShown: false }} />
+         <Stack.Screen name="applicantDetails" options={{ headerShown: false }} />
+         <Stack.Screen name="editProfile" options={{ headerShown: false }} />
+         <Stack.Screen name="editCompanyProfile" options={{ headerShown: false }} />
+
       </Stack>
       <StatusBar style="auto" />
     </ThemeProvider>

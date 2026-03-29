@@ -6,7 +6,77 @@
 import { Platform } from 'react-native';
 
 const tintColorLight = '#0a7ea4';
-const tintColorDark = '#fff';
+
+export const Themestyle = {
+  heading: {
+    fontSize: 32,
+    fontWeight: 800,
+    marginBottom: 6
+  },
+  subheading: {
+    fontSize: 18,
+    color: '#777',
+    marginBottom: 38
+  },
+  primaryButton: {
+    backgroundColor: '#136BAB',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    marginBottom: 12
+  },
+  primaryButtonText: {
+    color: '#fff',
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: 700
+  },
+  secondaryButton: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    marginBottom: 12,
+    borderColor: '#136BAB',
+    borderWidth: 2,
+    borderStyle: 'solid'
+  },
+  secondaryButtonText: {
+    color: '#136BAB',
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: 600
+  },
+  greyButton: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    marginBottom: 12,
+    borderColor: '#777',
+    borderWidth: 2,
+    borderStyle: 'solid'
+  },
+  greyButtonText: {
+    color: '#777',
+    textAlign: 'center',
+    fontSize: 22,
+    fontWeight: 600
+  },
+  label: {
+    fontSize: 14,
+    color: '#777',
+    marginBottom: 8,
+    fontWeight: 800
+  },
+  input: {
+    height: 52,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    backgroundColor: '#EFF2F5'
+  },
+}
 
 export const Colors = {
   light: {
@@ -18,12 +88,12 @@ export const Colors = {
     tabIconSelected: tintColorLight,
   },
   dark: {
-    text: '#ECEDEE',
-    background: '#151718',
-    tint: tintColorDark,
-    icon: '#9BA1A6',
-    tabIconDefault: '#9BA1A6',
-    tabIconSelected: tintColorDark,
+    text: '#11181C',
+    background: '#fff',
+    tint: tintColorLight,
+    icon: '#687076',
+    tabIconDefault: '#687076',
+    tabIconSelected: tintColorLight,
   },
 };
 

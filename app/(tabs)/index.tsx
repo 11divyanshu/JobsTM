@@ -1,98 +1,535 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { FontAwesome } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useRouter } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import Modal from 'react-native-modal';
+import * as Location from 'expo-location';
+import ToastManager from 'toastify-react-native';
+import JobCard from "../../components/jobcard";
+import { getAll } from '@/service/apis';
+const innerLogo = require('@/assets/innerlogo.png');
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const router = useRouter();
+  const [userData, setUserData] = useState(null);
+  const [selectedLocation, setSelectedLocation] = useState('');
+  const [locationSearch, setLocationSearch] = useState('')
+  const [suggestions, setSuggestions] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const abortRef = useRef(null);
+  const debounceRef = useRef(null);
+  const lastQueryRef = useRef('');
+  const NOMINATIM_BASE = "https://nominatim.openstreetmap.org";
+const [jobs, setJobs] = useState([]);
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+console.log("darraa", userData)
+useEffect(() => {
+  getJobs();
+}, []);
+const getJobs = async () => {
+  try {
+    const res = await getAll();
+
+    console.log("API jobs:", res.data);
+
+    setJobs(res.data?.data || []); // backend structure ke hisaab se adjust karo
+  } catch (error) {
+    console.log("Error fetching jobs:", error);
+  }
+};
+
+  // const jobs = [
+  //   {
+  //     id: "1",
+  //     title: "Event Assistant",
+  //     company: "Ace Event Planner",
+  //     salary: "₹800/day",
+  //     location: "Central City Mall, Indore",
+  //     posted: "Posted 2hr ago",
+  //     applicants: 24,
+  //     match: 80,
+  //     image:
+  //       "https://cdn-icons-png.flaticon.com/512/1995/1995574.png",
+  //   },
+  //   {
+  //     id: "2",
+  //     title: "Retail Assistant",
+  //     company: "Vinnie's Buns and Pastry",
+  //     salary: "₹15,000/mon",
+  //     location: "24 MRP, AB Road, Indore",
+  //     posted: "Posted 2hr ago",
+  //     applicants: 24,
+  //     match: 80,
+  //     image:
+  //       "https://cdn-icons-png.flaticon.com/512/2922/2922510.png",
+  //   },
+  // ];
+  const getCurrentLocation = async () => {
+    try {
+      let { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        alert('Permission denied');
+        return;
+      }
+
+      let location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+
+      const { latitude, longitude } = location.coords;
+
+      // Reverse geocoding (lat-long → address)
+      let address = await Location.reverseGeocodeAsync({
+        latitude,
+        longitude,
+      });
+
+      if (address.length > 0) {
+        const place = address[0];
+        const fullAddress = [
+          place.city,
+          place.region,
+          place.country
+        ].filter(Boolean).join(', ');
+
+        setSelectedLocation(fullAddress);
+        setLocationSearch(fullAddress);
+        closeModal();
+      }
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  useEffect(() => {
+    const getData = async () => {
+      try {
+        const jsonValue = await AsyncStorage.getItem('user_data');
+        setUserData(jsonValue ? JSON.parse(jsonValue) : null);
+      } catch (e) {
+        console.log(e);
+      }
+    }
+    getData();
+  }, []);
+  const [isModalVisible, setModalVisible] = useState(false);
+  const openModal = () => setModalVisible(true);
+  const closeModal = () => setModalVisible(false);
+  //   const updateLocation = () => {
+  //   if (!locationSearch) return;
+  //   setSelectedLocation(locationSearch);
+  //   setModalVisible(false);
+  // };
+
+  const updateLocation = async () => {
+    if (!locationSearch) return;
+
+    setSelectedLocation(locationSearch);
+
+    try {
+      await AsyncStorage.setItem('selected_location', locationSearch);
+    } catch (e) {
+      console.log(e);
+    }
+
+    closeModal();
+  };
+  useEffect(() => {
+    if (!locationSearch || locationSearch.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    debounceRef.current = setTimeout(async () => {
+      if (lastQueryRef.current === locationSearch) return;
+      lastQueryRef.current = locationSearch;
+      if (abortRef.current) abortRef.current.abort();
+      abortRef.current = new AbortController();
+
+      try {
+        setLoading(true);
+
+        const res = await fetch(
+          `${NOMINATIM_BASE}/search?q=${encodeURIComponent(locationSearch)}&format=json&addressdetails=1&limit=5&countrycodes=in`,
+          {
+            signal: abortRef.current.signal,
+            headers: {
+              Accept: "application/json",
+              "User-Agent": "jobstm/1.0 (support@jobstm.co)"
+            }
+          }
+        );
+
+        const text = await res.text();
+
+        let results = [];
+        try {
+          results = JSON.parse(text);
+        } catch {
+          console.log("Blocked response:", text);
+          setSuggestions([]);
+          return;
+        }
+
+        const sug = results.map((r) => {
+          const addr = r.address || {};
+          return {
+            id: r.place_id,
+            display: r.display_name,
+            city: addr.city || addr.town || addr.village || "",
+            state: addr.state || "",
+            country: addr.country || ""
+          };
+        });
+
+        setSuggestions(sug);
+
+      } catch (err) {
+        if (err.name !== "AbortError") console.log(err);
+      } finally {
+        setLoading(false);
+      }
+    }, 500); // ← IMPORTANT: 1 sec minimum
+
+    return () => {
+      clearTimeout(debounceRef.current);
+      if (abortRef.current) abortRef.current.abort();
+    };
+
+  }, [locationSearch]);
+
+  const handleTextChange = async (data) => {
+    setLocationSearch(data.trimStart())
+    // let res = await axios.get(`https://nominatim.openstreetmap.org/search?q=Kolar&format=json&limit=5`,{
+    //   headers: {
+    //     'Accept': '*/*',
+    //     'User-Agent': 'JobsTM'
+    //   }
+    // });
+    // let res = await fetch(`https://nominatim.openstreetmap.org/search?q=Kolar&format=json&limit=5`, )
+    // console.log('err',res)
+    // .then((resp)=>{
+    //   console.log(resp)
+    // }).catch((error)=>{
+    //   console.log(error)
+    // })
+  }
+  const selectSuggestion = (item) => {
+    setLocationSearch(item.display);
+    setSuggestions([]);
+  };
+  return (
+    <View style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.locationheader} onPress={openModal}>
+          <View>
+            <FontAwesome name="location-arrow" size={32} />
+          </View>
+          <View style={{ marginLeft: 8 }}>
+            <Text style={{ fontWeight: '700' }}>{selectedLocation ? 'Selected Location' : 'Select Location'}</Text>
+            <Text style={styles.locationtext}>{selectedLocation ? selectedLocation : '...'}</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity>
+          <FontAwesome name="bell" size={24} />
+        </TouchableOpacity>
+      </View>
+
+      <TextInput placeholder="Find jobs" style={styles.search} />
+      <Modal isVisible={isModalVisible}
+        onBackdropPress={closeModal}>
+        <View style={styles.modalDesign}>
+          <View style={styles.dragHandle} />
+
+          <Text style={styles.modalHeading}>Select Location</Text>
+          <View style={styles.searchBox}>
+            <FontAwesome name="search" size={16} color="#666" />
+            <TextInput
+              style={styles.searchInput}
+              onChangeText={handleTextChange}
+              value={locationSearch}
+              placeholder="Search city, area..."
+              placeholderTextColor="#999"
+            />
+          </View>
+          {loading && <Text style={{ textAlign: 'center', marginBottom: 8 }}>Searching...</Text>}
+          <FlatList
+            data={suggestions}
+            keyExtractor={(item, index) => item.id + index}
+            style={{ maxHeight: 200 }}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                onPress={() => selectSuggestion(item)}
+                style={[
+                  styles.locationItem,
+                  locationSearch === item.display && styles.selectedItem
+                ]}
+              >
+                <FontAwesome name="map-marker" size={16} color="#136BAB" />
+                <Text numberOfLines={2} style={styles.locationText}>
+                  {item.display}
+                </Text>
+              </TouchableOpacity>
+            )}
+          />
+          {!loading && suggestions.length === 0 && locationSearch.length > 1 && (
+            <Text style={{ textAlign: 'center', marginTop: 10 }}>
+              No locations found
+            </Text>
+          )}
+          <TouchableOpacity onPress={getCurrentLocation} style={styles.currentLocationBtn}>
+            <FontAwesome name="location-arrow" size={16} color="#136BAB" />
+            <Text style={styles.currentLocationText}>Use Current Location</Text>
+          </TouchableOpacity>
+          {/* <View style={{ marginBottom: 4 }}>
+            <TouchableOpacity onPress={updateLocation} style={styles.locationSelector}>
+              <Text style={styles.locationSelectorText}>Save Location</Text>
+            </TouchableOpacity>
+          </View> */}
+          <View style={styles.buttonRow}>
+            <TouchableOpacity onPress={updateLocation} style={styles.primaryButton}>
+              <Text style={styles.primaryButtonText}>Save Location</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={closeModal} style={styles.secondaryButton}>
+              <Text style={styles.secondaryButtonText}>Discard</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+      <Text style={styles.heading} >Tailored Jobs Near You</Text>
+      <FlatList
+        data={jobs}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+        <JobCard
+              job={{
+                ...item,
+                
+              }}
+              onPress={() =>
+                router.push({
+                  pathname: "/jobdetails",
+                  params: {
+                    ...item,
+                    usertype: userData?.usertype,
+                    skills: userData?.skills,
+                    userID: userData?.id
+                    
+                  },
+                })
+              }
+            />
+        )}
+      />
+      <ToastManager />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    backgroundColor: "#fff",
+    padding: 20,
+    paddingTop: 60,
+    flex: 1
+  },
+  heading: {
+    fontSize: 18,
+    fontWeight: "600",
+    marginBottom: 12,
+  },
+  search: {
+    backgroundColor: "#eee",
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 16,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12
+  },
+  locationheader: {
+    flexDirection: 'row'
+  },
+  locationtext: {
+    fontSize: 12
+  },
+  modalDesign: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    maxHeight: '80%'
+  },
+  modalHeading: {
+    fontSize: 18,
+    fontWeight: '800',
+    marginBottom: 10
+  },
+  primaryButton: {
+    backgroundColor: '#136BAB',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+  },
+  primaryButtonText: {
+    color: '#fff',
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: '700'
+  },
+  secondaryButton: {
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
+    borderColor: '#136BAB',
+    // borderWidth: 2,
+    borderStyle: 'solid',
+    marginLeft: 8
+  },
+  secondaryButtonText: {
+    color: '#136BAB',
+    textAlign: 'center',
+    fontSize: 18,
+    fontWeight: '600'
+  },
+  input: {
+    height: 52,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    marginBottom: 14,
+    backgroundColor: '#EFF2F5'
+  },
+  locationSelector: {
+    borderRadius: 12,
+    paddingHorizontal: 25,
+    marginBottom: 8,
+    paddingVertical: 12,
+    backgroundColor: '#EFF2F5'
+
+  },
+  locationSelectorText: {
+    color: '#136BAB',
+    fontSize: 14,
+    fontWeight: 800
+  },
+  profilecontainer: {
+    marginTop: 20
+  },
+  profileholder: {
+    height: 160,
+    width: 160,
+    borderRadius: 80,
+    overflow: 'hidden',
+    borderWidth: 4,
+    borderColor: '#136BAB',
+    marginLeft: 'auto',
+    marginRight: 'auto'
+  },
+  photo: {
+    height: 160,
+    width: 160,
+  },
+  profileName: {
+    textAlign: 'center',
+    marginTop: 10,
+    fontSize: 24,
+    fontWeight: 800
+  },
+  pageTitle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  cardTitle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 28
+  },
+  cardTitleText: {
+    fontSize: 20,
+    fontWeight: 800
+  },
+  cardLink: {
+    color: '#136BAB',
+    fontWeight: 800,
+    marginTop: 4
+  },
+  chip: {
+    color: '#136BAB',
+    backgroundColor: '#136BAB44',
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    fontWeight: 600,
+    fontSize: 16,
+    textTransform: 'capitalize'
+  },
+
+  dragHandle: {
+    width: 40,
+    height: 5,
+    backgroundColor: '#ccc',
+    borderRadius: 10,
+    alignSelf: 'center',
+    marginBottom: 10
+  },
+
+  searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    backgroundColor: '#EFF2F5',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    marginBottom: 10
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+
+  searchInput: {
+    flex: 1,
+    padding: 10,
+    marginLeft: 6
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+
+  locationItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: '#EFF2F5',
+    marginBottom: 6
   },
+
+  selectedItem: {
+    backgroundColor: '#D6EFFF'
+  },
+
+  locationText: {
+    marginLeft: 8,
+    flex: 1
+  },
+
+  currentLocationBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+    marginTop: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#136BAB'
+  },
+
+  currentLocationText: {
+    marginLeft: 6,
+    color: '#136BAB',
+    fontWeight: '600'
+  },
+
+  buttonRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 12
+  }
 });

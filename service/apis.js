@@ -1,0 +1,69 @@
+import axios from 'axios';
+const baseURL = 'https://jobstm.braktt.com/api/';
+
+export const registerAccount = (data) => {
+    return axios.post(`${baseURL}users/createData`, data)
+}
+
+export const fetchAccount = (data) => {
+    return axios.post(`${baseURL}users/getPartialData`,data)
+}
+// post jobs
+export const postJob = (data)=>{
+   return axios.post(`${baseURL}jobs/createData`,data)
+}
+
+// get my posted job 
+export const getAllJobs = (data)=>{
+   return axios.post(`${baseURL}jobs/getPartialData`, data)
+}
+export const updateJob = (data)=>{
+   return axios.post(`${baseURL}jobs/updateData`, data)
+}
+
+//fetch all jobs
+export const getAll = ()=>{
+   return axios.get(`${baseURL}jobs/getAllData`)
+}
+
+export const applyJob = (data_id, data)=>{
+   return axios.post(`${baseURL}jobs/updateSpecificData/${data_id}`, data)
+}
+export const getJobById = (id)=>{
+   return axios.get(`${baseURL}jobs/getSpecificData/${data_id}`)
+}
+export const getApplicantById = (id)=>{
+   return axios.post(`${baseURL}users/getSpecificPartialData/${id}`, {
+      "fields": [
+  "id",
+  "email",
+  "firstname",
+  "lastname",
+  "avatar",
+  "mobile",
+  "usertype",
+  "uid",
+  "status",
+  "token",
+  "resettoken",
+  "created_at",
+  "updated_at",
+  "dob",
+  "gender",
+  "degree",
+  "college",
+  "duration",
+  "semester",
+  "cgpa",
+  "skills",
+  "address",
+  "contact",
+  "about"
+]
+
+   })
+}
+
+export const updateProfile = (data)=>{
+   return axios.post(`${baseURL}users/updateData`, data)
+}

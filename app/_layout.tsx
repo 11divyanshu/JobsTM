@@ -35,6 +35,9 @@ export default function RootLayout() {
          <Stack.Screen name="applicantDetails" options={{ headerShown: false }} />
          <Stack.Screen name="editProfile" options={{ headerShown: false }} />
          <Stack.Screen name="editCompanyProfile" options={{ headerShown: false }} />
+         <Stack.Screen name="courseDetails" options={{ headerShown: false }} />
+         <Stack.Screen name="postCourse" options={{ headerShown: false }} />
+         <Stack.Screen name="editCourse" options={{ headerShown: false }} />
 
       </Stack>
       <StatusBar style="auto" />

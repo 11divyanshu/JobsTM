@@ -1,3 +1,4 @@
+import { getMyPostedCourse } from '@/service/apis';
 import { FontAwesome } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -112,16 +113,42 @@ export default function HomeCoursesScreen() {
     getData();
   }, []);
 
-  useEffect(() => {
-    const data = HARDCODED_COURSES;
-    setCourses(data);
 
-    const standard = data.filter((c) => c.category === 'standard');
-    const premium = data.filter((c) => c.category === 'premium');
+ const postedCourses = async () => {
+  try {
+    const res = await getMyPostedCourse({
+      fields: [],
+      conditions: [
+        { condition: "company_id", value: userData?.id, type: "equal" }
+      ]
+    });
+
+    return res?.data.data || [];  
+  } catch (error) {
+    console.log(error);
+    return [];
+  }
+};
+ useEffect(() => {
+  if (!userData?.id) return;  
+
+  const fetchCourses = async () => {
+    const data = await postedCourses();  
+    console.log("courses ",  data)
+    // fallback if API empty
+    const finalData =  data; 
+
+    setCourses(finalData);
+
+    const standard = finalData.filter((c: Course) => c.category === 'standard');
+    const premium = finalData.filter((c: Course) => c.category === 'premium');
 
     setStandardCourses(standard);
     setPremiumCourses(premium);
-  }, []);
+  };
+
+  fetchCourses();
+}, [userData?.id]);  
 
   const PremiumCourseCard = useCallback(({ course }: { course: Course }) => {
     const handlePress = () => {
@@ -143,7 +170,7 @@ export default function HomeCoursesScreen() {
 
           <View style={styles.badgeContainer}>
             <View style={styles.premiumBadge}>
-              <FontAwesome name="crown" size={12} color="#1E293B" />
+              {/* <FontAwesome name="crown" size={12} color="#1E293B" /> */}
               <Text style={styles.premiumLabel}>PREMIUM</Text>
             </View>
           </View>
@@ -151,12 +178,12 @@ export default function HomeCoursesScreen() {
           <View style={styles.cardContent}>
             <View style={styles.titleRatingRow}>
               <Text style={styles.courseTitle} numberOfLines={2}>{course.title}</Text>
-              {course.rating && (
+              {/* {course.rating && (
                 <View style={styles.ratingContainer}>
                   <FontAwesome name="star" size={12} color="#FCD34D" />
                   <Text style={styles.ratingText}>{course.rating}</Text>
                 </View>
-              )}
+              )} */}
             </View>
 
             <Text style={styles.courseDesc} numberOfLines={2}>{course.description}</Text>
@@ -250,7 +277,7 @@ export default function HomeCoursesScreen() {
   return (
     <View style={styles.container}>
       {/* Header */}
-      
+
       <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
           <FontAwesome name="angle-left" size={28} color="#000" />
@@ -309,12 +336,12 @@ export default function HomeCoursesScreen() {
       )}
 
       {/* FAB */}
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={styles.fab}
         onPress={() => router.push('/postCourse')}
       >
         <FontAwesome name="plus" size={20} color="#fff" />
-      </TouchableOpacity>
+      </TouchableOpacity> */}
 
       <ToastManager />
     </View>
@@ -323,13 +350,13 @@ export default function HomeCoursesScreen() {
 
 const styles = StyleSheet.create({
   container: {
-     backgroundColor: "#fff",
-      padding: 20,
-      paddingTop: 30,
-      flex: 1
+    backgroundColor: "#fff",
+    padding: 20,
+    paddingTop: 30,
+    flex: 1
   },
 
-  
+
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -427,6 +454,7 @@ const styles = StyleSheet.create({
 
   // Sections - Consistent structure
   section: {
+    marginTop: 10,
     marginBottom: 32,
   },
   sectionHeader: {
@@ -437,7 +465,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   sectionTitle: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: '800',
     color: '#0F172A',
   },
@@ -449,12 +477,12 @@ const styles = StyleSheet.create({
 
   // Carousels
   carouselContent: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     gap: SPACING,
   },
   standardCarouselContent: {
-    paddingHorizontal: 20,
-    gap: 16,
+    paddingHorizontal: 15,
+    gap: 15,
   },
 
   // Premium Card - Consistent proportions
@@ -481,7 +509,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    height: 140,
+    height: 150,
     backgroundColor: 'rgba(15, 23, 42, 0.9)',
   },
   badgeContainer: {
@@ -541,7 +569,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: 'rgba(255, 255, 255, 0.9)',
     lineHeight: 20,
-    marginBottom: 16,
+    marginBottom: 8,
   },
   cardFooter: {
     flexDirection: 'row',
@@ -622,30 +650,23 @@ const styles = StyleSheet.create({
     paddingBottom: 120,
   },
   ctaSection: {
-    marginTop: 32,
-    paddingHorizontal: 20,
-    marginBottom: 20,
+    margin: 16,
+    marginTop: 8,
   },
   ctaButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-    backgroundColor: '#10B981',
-    paddingVertical: 18,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.2,
-    shadowRadius: 16,
-    elevation: 10,
+    backgroundColor: '#007BFF',
+    paddingVertical: 14,
+    borderRadius: 10,
+    gap: 8,
+    marginBottom: 12,
   },
   ctaText: {
     color: '#fff',
-    fontSize: 17,
-    fontWeight: '700',
-    flex: 1,
-    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
   },
 
   // FAB - Consistent positioning

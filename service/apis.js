@@ -67,3 +67,15 @@ export const getApplicantById = (id)=>{
 export const updateProfile = (data)=>{
    return axios.post(`${baseURL}users/updateData`, data)
 }
+export const postCourse = (data)=>{
+   return axios.post(`${baseURL}courses/createData`, data)
+}
+
+// get my posted COURSES 
+export const getMyPostedCourse = (data)=>{
+   return axios.post(`${baseURL}courses/getPartialData`, data)}
+
+//update Course
+export const updateCourse = (data)=>{
+   return axios.post(`${baseURL}courses/updateData`, data)
+}

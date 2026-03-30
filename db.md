@@ -9,3 +9,19 @@ CREATE TABLE jobs (
     posted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     applicants INT DEFAULT 0
 );
+
+CREATE TABLE courses (
+    id VARCHAR(10) PRIMARY KEY,
+    title VARCHAR(255),
+    description TEXT,
+    category ENUM('standard', 'premium'),
+    price VARCHAR(20),
+    duration VARCHAR(50),
+    instructor VARCHAR(100),
+    rating FLOAT,
+    thumbnail TEXT,
+    company_id VARCHAR(20), 
+    enrolled_users JSON,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+);

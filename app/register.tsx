@@ -591,7 +591,7 @@ const styles = StyleSheet.create({
 
   // Button
   button: {
-    backgroundColor: '#000',
+    backgroundColor: '#007BFF',
     paddingVertical: 16,
     borderRadius: 16,
     marginTop: 28,
@@ -620,6 +620,6 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   activeStep: {
-    backgroundColor: '#000',
+    backgroundColor: '#007BFF',
   },
 });

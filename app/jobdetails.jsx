@@ -12,6 +12,9 @@ import { StatusBar } from "react-native";
 import { FontAwesome, Ionicons } from "@expo/vector-icons";
 import { applyJob } from "../service/apis";
 import { useState } from "react";
+import { deleteJob } from '../service/apis';
+import { Toast } from 'toastify-react-native';
+import { Alert } from "react-native";
 const JobDetails = () => {
     const params = useLocalSearchParams();
     const router = useRouter();
@@ -42,6 +45,53 @@ const JobDetails = () => {
             return [];
         }
     });
+
+   const handleDeleteJob = () => {
+  Alert.alert(
+    "Delete Job",
+    "Are you sure you want to delete this job?",
+    [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            const payload = {
+              fields: ["status"],
+              conditions: [
+                {
+                  condition: "id",
+                  value: params.id,
+                  type: "equal"
+                }
+              ],
+              updates: {
+                status: "deleted"
+              }
+            };
+
+            const res = await deleteJob(payload);
+
+            if (res?.status === 200) {
+              Toast.success("Job deleted successfully ✅");
+              setTimeout(() => router.back(), 500);
+            } else {
+              Toast.error("Delete failed ❌");
+            }
+
+          } catch (err) {
+            console.log(err);
+            Toast.error("Server error ⚠️");
+          }
+        }
+      }
+    ]
+  );
+};
     const handleApplyJob = async () => {
         if (loading) return;
         setLoading(true);
@@ -92,7 +142,7 @@ const JobDetails = () => {
                     <FontAwesome name="angle-left" size={32} />
                 </TouchableOpacity>
                 <Text style={styles.headerTitle}>Job Details</Text>
-                <Ionicons name="bookmark-outline" size={28} color="#333" />
+                <Ionicons name="bookmark-outline" size={28} color="#fff" />
             </View>
 
             {/* Scrollable Content */}
@@ -286,33 +336,44 @@ const JobDetails = () => {
             {/* Bottom Apply Button */}
             <View style={styles.applyContainer}>
                 {isCompanyOwner ? (
-    <View style={{ flexDirection: "row", gap: 10 }}>
-        
-        {/* View Applicants Button */}
-        <TouchableOpacity
-            style={[styles.applyButton, { flex: 1, backgroundColor: "#28a745" }]}
-            onPress={() =>
-                router.push({
-                    pathname: "/viewApplicants",
-                    params: {
-                        applicants: JSON.stringify(applicantsState)
-                    }
-                })
-            }
-        >
-            <Text style={styles.applyText}>View Applicants</Text>
-        </TouchableOpacity>
+      <View style={styles.buttonContainer}>
 
-        {/* Edit Button */}
-        <TouchableOpacity
-            style={[styles.applyButton, styles.editButton, { flex: 1 }]}
-            onPress={() => router.push({ pathname: '/editJob', params })}
-        >
-            <Text style={styles.applyText}>Edit Job</Text>
-        </TouchableOpacity>
+  {/* Row 1 → Edit + Delete */}
+  <View style={styles.rowButtons}>
 
-    </View>
-) : (
+    <TouchableOpacity
+      style={[styles.actionButton, styles.editButton]}
+      onPress={() => router.push({ pathname: '/editJob', params })}
+    >
+      <Text style={styles.actionText}>Edit Job</Text>
+    </TouchableOpacity>
+
+    <TouchableOpacity
+      style={[styles.actionButton, styles.deleteButton]}
+      onPress={handleDeleteJob}
+    >
+      <Text style={styles.actionText}>Delete</Text>
+    </TouchableOpacity>
+
+  </View>
+
+  {/* Row 2 → View Applicants */}
+  <TouchableOpacity
+    style={[styles.fullButton, styles.viewButton]}
+    onPress={() =>
+      router.push({
+        pathname: "/viewApplicants",
+        params: {
+          applicants: JSON.stringify(applicantsState)
+        }
+      })
+    }
+  >
+    <Text style={styles.actionText}>View Applicants</Text>
+  </TouchableOpacity>
+
+</View>
+                ) : (
                     <TouchableOpacity
                         style={[
                             styles.applyButton,
@@ -491,6 +552,52 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
     },
+    buttonRow: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+  alignItems: "center",
+  gap: 10,
+},
+buttonContainer: {
+  gap: 12,
+},
+
+rowButtons: {
+  flexDirection: "row",
+  justifyContent: "space-between",
+},
+
+actionButton: {
+  width: "48%", // 🔥 FIX (instead of flex:1)
+  paddingVertical: 14,
+  borderRadius: 10,
+  alignItems: "center",
+},
+
+fullButton: {
+  width: "100%",
+  paddingVertical: 14,
+  borderRadius: 10,
+  alignItems: "center",
+},
+
+actionText: {
+  color: "#fff",
+  fontSize: 15,
+  fontWeight: "600",
+},
+
+editButton: {
+  backgroundColor: "#007BFF",
+},
+
+deleteButton: {
+  backgroundColor: "#EF4444",
+},
+
+viewButton: {
+  backgroundColor: "#28a745",
+},
 });
 
 export default JobDetails;

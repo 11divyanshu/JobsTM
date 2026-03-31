@@ -12,9 +12,11 @@ import {
   View,
 } from 'react-native';
 import ToastManager from 'toastify-react-native';
-
+import { Alert } from "react-native";
 import type { Course } from '../components/HomeCoursesScreen'; // re‑export from your HomeCoursesScreen
-
+import { deleteCourse } from '@/service/apis';
+import { Toast } from 'toastify-react-native';
+import { updateCourse } from '@/service/apis';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.85;
 
@@ -22,7 +24,7 @@ const ViewCoursePage = () => {
   const router = useRouter();
   const params = useLocalSearchParams();
   const [userData, setUserData] = useState<any>(null);
-  const [course, setCourse] = useState<Course | null>(null);
+const [course, setCourse] = useState<any>(null);
 
   useEffect(() => {
     const getData = async () => {
@@ -50,6 +52,7 @@ const ViewCoursePage = () => {
         : undefined,
       rating: params.rating ? parseFloat(String(params.rating)) : undefined,
       thumbnail: String(params.thumbnail ?? ''),
+       enrolled_users: String(params.enrolled_users ?? "[]"),
     } satisfies Course;
     setCourse(c);
   }, []);
@@ -57,11 +60,15 @@ const ViewCoursePage = () => {
   if (!course) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+           <View style={styles.header}>
           <TouchableOpacity onPress={() => router.back()}>
-            <FontAwesome name="angle-left" size={28} color="#000" />
+            <FontAwesome name="angle-left" size={26} color="#000" />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Course</Text>
+        
+          <Text style={styles.headerTitle}>Explore Courses</Text>
+        
+          {/* spacer for center alignment */}
+          <View style={{ width: 26 }} />
         </View>
         <View style={styles.emptyState}>
           <Text style={styles.emptyTitle}>No course data</Text>
@@ -70,29 +77,145 @@ const ViewCoursePage = () => {
     );
   }
 
+
+const handleDelete = () => {
+  Alert.alert(
+    "Delete Course",
+    "Are you sure you want to delete this course?",
+    [
+      {
+        text: "Cancel",
+        style: "cancel",
+      },
+      {
+        text: "Delete",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            const payload = {
+              fields: ["status"],
+              conditions: [
+                {
+                  condition: "id",
+                  value: course?.id,
+                  type: "equal",
+                },
+              ],
+              updates: {
+                status: "deleted",
+              },
+            };
+
+            const res = await deleteCourse(payload);
+
+            if (res?.status === 200) {
+              Toast.success("Course deleted successfully ✅");
+              setTimeout(() => router.back(), 500);
+            } else {
+              Toast.error("Delete failed ❌");
+            }
+
+          } catch (err) {
+            console.log(err);
+            Toast.error("Server error ⚠️");
+          }
+        },
+      },
+    ]
+  );
+};
+
+const handleEnroll = async () => {
+  try {
+    if (!userData?.id) {
+      Toast.error("User not found");
+      return;
+    }
+
+    // current enrolled users
+    const currentUsers = course?.enrolled_users
+      ? JSON.parse(course.enrolled_users)
+      : [];
+
+    // already enrolled
+    if (currentUsers.includes(userData.id)) {
+      Toast.info("Already enrolled");
+      return;
+    }
+
+    // add new user
+    const updatedUsers = [...currentUsers, userData.id];
+
+    const payload = {
+      fields: ["enrolled_users"],
+      conditions: [
+        {
+          condition: "id",
+          value: course.id,
+          type: "equal"
+        }
+      ],
+      updates: {
+        enrolled_users: JSON.stringify(updatedUsers)
+      }
+    };
+
+    const res = await updateCourse(payload);
+
+    if (res?.status === 200) {
+      Toast.success("Enrolled successfully 🚀");
+
+      // 🔥 local update
+      setCourse((prev: any) => ({
+        ...prev,
+        enrolled_users: JSON.stringify(updatedUsers)
+      }));
+
+    } else {
+      Toast.error("Enroll failed");
+    }
+
+  } catch (err) {
+    console.log(err);
+    Toast.error("Something went wrong");
+  }
+};
+
+const isEnrolled = course?.enrolled_users
+  ? JSON.parse(course.enrolled_users).includes(userData?.id)
+  : false;
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
+    
+         {/* Header */}
+            <View style={styles.header}>
         <TouchableOpacity onPress={() => router.back()}>
-          <FontAwesome name="angle-left" size={28} color="#000" />
+          <FontAwesome name="angle-left" size={26} color="#000" />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Course Details</Text>
-        {userData?.usertype === 'company' && (
-          <TouchableOpacity
-            onPress={() =>
-              router.push({
-                pathname: '/editCourse',
-                params: { ...course },
-              })
-            }
-          >
-            <FontAwesome name="pencil" size={20} color="#007BFF" />
-          </TouchableOpacity>
-        )}
+      
+        <Text style={styles.headerTitle}>Courses Details </Text>
+      
+        {/* spacer for center alignment */}
+        <View style={{ width: 26 }} />
       </View>
+      
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {userData?.usertype === 'user' && (
+  <View style={styles.enrollSection}>
+    <TouchableOpacity
+  style={[
+    styles.enrollMainBtn,
+    { backgroundColor: isEnrolled ? "#16A34A" : "#0F172A" }
+  ]}
+  onPress={handleEnroll}
+>
+  <Text style={styles.enrollMainText}>
+    {isEnrolled ? "Enrolled" : "Enroll Now"}
+  </Text>
+</TouchableOpacity>
+  </View>
+)}
         {/* Cover Card (same style as HomeCourses premium) */}
         <View style={styles.premiumCard}>
           <Image source={{
@@ -173,9 +296,25 @@ const ViewCoursePage = () => {
           <Text style={styles.descriptionText}>{course.description}</Text>
         </View>
 
+
         {/* Company‑only actions */}
         {userData?.usertype === 'company' && (
           <View style={styles.ctaSection}>
+            <TouchableOpacity
+  style={[styles.ctaButton, { backgroundColor: "#16A34A" }]}
+  onPress={() =>
+    router.push({
+      pathname: "/courseStudents",
+      params: {
+        ...course,
+        enrolled_users: course.enrolled_users
+      }
+    })
+  }
+>
+  <FontAwesome name="users" size={20} color="#fff" />
+  <Text style={styles.ctaText}>View Students</Text>
+</TouchableOpacity>
             <TouchableOpacity
               style={styles.ctaButton}
               onPress={() =>
@@ -190,13 +329,14 @@ const ViewCoursePage = () => {
               <Text style={styles.ctaText}>Edit Course</Text>
             </TouchableOpacity>
 
-            {/* <TouchableOpacity
-              style={[styles.ctaButton, { backgroundColor: '#EF4444' }]}
-              activeOpacity={0.9}
-            >
-              <FontAwesome name="trash" size={20} color="#fff" />
-              <Text style={styles.ctaText}>Delete Course</Text>
-            </TouchableOpacity> */}
+       <TouchableOpacity
+  style={[styles.ctaButton, { backgroundColor: '#EF4444' }]}
+  activeOpacity={0.9}
+  onPress={handleDelete}
+>
+  <FontAwesome name="trash" size={20} color="#fff" />
+  <Text style={styles.ctaText}>Delete Course</Text>
+</TouchableOpacity>
           </View>
         )}
       </ScrollView>
@@ -213,17 +353,16 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#fff',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-    backgroundColor: '#fff',
-    marginTop: 30
-  },
+ header: {
+  marginTop: 35,
+  paddingHorizontal: 16,
+  paddingVertical: 12,
+  borderBottomWidth: 1,
+  borderBottomColor: "#E5E7EB",
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+},
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
@@ -410,4 +549,27 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     textAlign: 'center',
   },
+  enrollSection: {
+  position: "absolute",
+  bottom: 0,
+  left: 0,
+  right: 0,
+  padding: 16,
+  backgroundColor: "#fff",
+  borderTopWidth: 1,
+  borderTopColor: "#E5E7EB",
+},
+
+enrollMainBtn: {
+  backgroundColor: "#0F172A",
+  paddingVertical: 16,
+  borderRadius: 12,
+  alignItems: "center",
+},
+
+enrollMainText: {
+  color: "#fff",
+  fontSize: 16,
+  fontWeight: "700",
+},
 });

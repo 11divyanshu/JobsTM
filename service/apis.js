@@ -26,6 +26,12 @@ export const getAll = ()=>{
    return axios.get(`${baseURL}jobs/getAllData`)
 }
 
+//get active jobs
+
+export const getActiveJobs = (data)=>{
+   return axios.post(`${baseURL}jobs/getPartialData`, data)
+}
+
 export const applyJob = (data_id, data)=>{
    return axios.post(`${baseURL}jobs/updateSpecificData/${data_id}`, data)
 }
@@ -79,3 +85,41 @@ export const getMyPostedCourse = (data)=>{
 export const updateCourse = (data)=>{
    return axios.post(`${baseURL}courses/updateData`, data)
 }
+
+// create reward
+
+export const createReward = (data) => {
+  return axios.post(`${baseURL}rewards/createData`, data);
+}; 
+// get my posted Rewards 
+export const getMyPostedReward = (data)=>{
+   return axios.post(`${baseURL}rewards/getPartialData`, data)}
+
+   //delete course
+  export const deleteCourse = (data) => {
+  return axios.post(`${baseURL}courses/updateData`, data);
+};
+
+// delete reward 
+export const deleteReward = (data) => {
+  return axios.post(`${baseURL}rewards/updateData`, data);
+};
+
+// delete job 
+
+export const deleteJob = (data) => {
+  return axios.post(`${baseURL}jobs/updateData`, data);
+};
+// all courses
+export const getAllCourses = (data) => {
+  return axios.post(`${baseURL}courses/getPartialData`, data);
+};
+// get all rewards
+export const getAllRewards = (data) => {
+  return axios.post(`${baseURL}rewards/getPartialData`, data);
+};
+
+ 
+ export const getUsersByIds = (data) => {
+  return axios.post(`${baseURL}users/getPartialData`, data);
+};

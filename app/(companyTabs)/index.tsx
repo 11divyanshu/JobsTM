@@ -8,6 +8,8 @@
   import ToastManager from 'toastify-react-native';
   import JobCard from "../../components/jobcard";
   import { getAllJobs } from '@/service/apis';
+  import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
   const innerLogo = require('@/assets/innerlogo.png');
 
   export default function HomeScreen() {
@@ -25,18 +27,23 @@
 
 
     console.log("user ka data: ", userData)
-    useEffect(() => {
-      if (userData) {
-        getJobs();
-      }
-    }, [userData?.id, jobs.updated_at]);
+
+    
+   useFocusEffect(
+  useCallback(() => {
+    if (userData?.id) {
+      getJobs();
+    }
+  }, [userData?.id])
+);
 
     const getJobs = async () => {
       try {
         const payload = {
           fields: [],
           conditions: [
-            { condition: "company_id", value: userData?.id, type: "equal" }
+            { condition: "company_id", value: userData?.id, type: "equal" },
+            { condition: "status", value: "active", type: "equal" }
           ]
         };
 
@@ -218,9 +225,9 @@
               <Text style={styles.locationtext}>{selectedLocation ? selectedLocation : '...'}</Text>
             </View>
           </TouchableOpacity>
-          <TouchableOpacity>
+          {/* <TouchableOpacity>
             <FontAwesome name="bell" size={24} />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
 
         <TextInput placeholder="Find jobs" style={styles.search} />

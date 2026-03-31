@@ -21,7 +21,7 @@ import {
 } from 'react-native';
 import Modal from 'react-native-modal';
 import ToastManager from 'toastify-react-native';
-
+import { useFocusEffect } from '@react-navigation/native';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 const CARD_WIDTH = SCREEN_WIDTH * 0.85;
 const STANDARD_CARD_WIDTH = SCREEN_WIDTH * 0.65;
@@ -29,57 +29,7 @@ const SPACING = 20;
 const HEADER_HEIGHT = 120;
 
 // HARDCODED DATA with PROFESSIONAL THUMBNAILS
-const HARDCODED_COURSES: Course[] = [
-  {
-    id: '1',
-    title: 'Advanced React Native Mastery',
-    description: 'Build production apps with animations, performance & native modules. Expo, Reanimated, Gesture Handler',
-    category: 'premium',
-    price: '₹9,999',
-    duration: '12 Weeks',
-    instructor: 'Divyanshu Pateria',
-    rating: 4.9,
-    thumbnail: 'https://images.unsplash.com/photo-1461749280684-dccba630e2f6?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: '2',
-    title: 'Premium Flutter Development',
-    description: 'Cross-platform mastery with Riverpod, animations & Firebase integration',
-    category: 'premium',
-    price: '₹7,499',
-    duration: '8 Weeks',
-    instructor: 'Expert Team',
-    rating: 4.8,
-    thumbnail: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: '3',
-    title: 'React Native Fundamentals',
-    description: 'Complete beginner course - Navigation, State Management, API calls',
-    category: 'standard',
-    price: '₹2,999',
-    duration: '4 Weeks',
-    thumbnail: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: '4',
-    title: 'JavaScript & TypeScript Pro',
-    description: 'Master modern JS/TS - Async, Promises, Generics, React Hooks',
-    category: 'standard',
-    price: '₹1,999',
-    duration: '3 Weeks',
-    thumbnail: 'https://images.unsplash.com/photo-1518777668558-9f8b11a09ee0?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-  },
-  {
-    id: '5',
-    title: 'Node.js & Express Mastery',
-    description: 'Build scalable APIs - Authentication, MongoDB, JWT, Deployment',
-    category: 'premium',
-    price: '₹8,999',
-    duration: '10 Weeks',
-    thumbnail: 'https://images.unsplash.com/photo-1526379095098-d400fd0bf936?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80',
-  },
-];
+
 
 type Course = {
   id: string;
@@ -114,29 +64,31 @@ export default function HomeCoursesScreen() {
   }, []);
 
 
- const postedCourses = async () => {
-  try {
-    const res = await getMyPostedCourse({
-      fields: [],
-      conditions: [
-        { condition: "company_id", value: userData?.id, type: "equal" }
-      ]
-    });
+  const postedCourses = async () => {
+    try {
+      const res = await getMyPostedCourse({
+        fields: [],
+        conditions: [
+          { condition: "company_id", value: userData?.id, type: "equal" },
+          { condition: "status", value: "active", type: "equal" }
+        ]
+      });
 
-    return res?.data.data || [];  
-  } catch (error) {
-    console.log(error);
-    return [];
-  }
-};
- useEffect(() => {
-  if (!userData?.id) return;  
+      return res?.data.data || [];
+    } catch (error) {
+      console.log(error);
+      return [];
+    }
+  };
+  const fetchCourses = useCallback(async () => {
+    if (!userData?.id) return;
 
-  const fetchCourses = async () => {
-    const data = await postedCourses();  
-    console.log("courses ",  data)
-    // fallback if API empty
-    const finalData =  data; 
+    const data = await postedCourses();
+
+
+    const finalData = data.filter(
+      (c: any) => c.status === "active"
+    );
 
     setCourses(finalData);
 
@@ -145,10 +97,32 @@ export default function HomeCoursesScreen() {
 
     setStandardCourses(standard);
     setPremiumCourses(premium);
-  };
 
-  fetchCourses();
-}, [userData?.id]);  
+  }, [userData?.id]);
+  useFocusEffect(
+    useCallback(() => {
+      fetchCourses();
+    }, [fetchCourses])
+  );
+  //  useEffect(() => {
+  //   if (!userData?.id) return;  
+
+  //   const fetchCourses = async () => {
+  //     const data = await postedCourses();  
+  //     console.log("courses ",  data)
+  //     // fallback if API empty
+  //    const finalData = data
+  //     setCourses(finalData);
+
+  //     const standard = finalData.filter((c: Course) => c.category === 'standard');
+  //     const premium = finalData.filter((c: Course) => c.category === 'premium');
+
+  //     setStandardCourses(standard);
+  //     setPremiumCourses(premium);
+  //   };
+
+  //   fetchCourses();
+  // }, [userData?.id]);  
 
   const PremiumCourseCard = useCallback(({ course }: { course: Course }) => {
     const handlePress = () => {

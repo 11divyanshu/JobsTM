@@ -7,7 +7,9 @@ import Modal from 'react-native-modal';
 import * as Location from 'expo-location';
 import ToastManager from 'toastify-react-native';
 import JobCard from "../../components/jobcard";
-import { getAll } from '@/service/apis';
+import { getActiveJobs, getAll } from '@/service/apis';
+import { useFocusEffect } from '@react-navigation/native';
+import { useCallback } from 'react';
 const innerLogo = require('@/assets/innerlogo.png');
 
 export default function HomeScreen() {
@@ -24,18 +26,25 @@ export default function HomeScreen() {
 const [jobs, setJobs] = useState([]);
 
 console.log("darraa", userData)
-useEffect(() => {
-  getJobs();
-}, []);
+useFocusEffect(
+  useCallback(() => {
+    getJobs();
+  }, [])
+);
+
 const getJobs = async () => {
   try {
-    const res = await getAll();
+    const res = await getActiveJobs({
+      fields: [],
+      conditions: [
+        { condition: "status", value: "active", type: "equal" }
+      ]
+    });
 
-    console.log("API jobs:", res.data);
+    setJobs(res.data?.data || []);
 
-    setJobs(res.data?.data || []); // backend structure ke hisaab se adjust karo
   } catch (error) {
-    console.log("Error fetching jobs:", error);
+    console.log(error);
   }
 };
 

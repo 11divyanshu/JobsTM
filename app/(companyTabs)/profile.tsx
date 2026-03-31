@@ -1,120 +1,4 @@
-// import { auth } from '@/firebaseConfig';
-// import { FontAwesome } from '@expo/vector-icons';
-// import AsyncStorage from '@react-native-async-storage/async-storage';
-// import { Link, useRouter } from 'expo-router';
-// import { signOut } from 'firebase/auth';
-// import { useEffect, useState } from 'react';
-// import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-// import ToastManager, { Toast } from 'toastify-react-native';
-// const innerLogo = require('@/assets/innerlogo.png');
-
-// export default function HomeScreen() {
-//   const router = useRouter();
-//   const [userData, setUserData] = useState(null);
-//   useEffect(()=>{
-//     const getData = async ()=>{
-//       const jsonValue = await AsyncStorage.getItem('user_data');
-//       setUserData(jsonValue != null ? JSON.parse(jsonValue) : null);
-//     }
-//     getData();
-//   },[]);
-
-//   const logOutFeature = ()=>{
-//     signOut(auth).then(()=>{
-//       router.replace('/welcome')
-//     })
-//   }
-//   return (
-//     <View style={styles.container}>
-//       <View style={styles.pageTitle}>
-//         <Text style={styles.chip}><Text>{userData && userData.usertype}</Text> Profile</Text>
-//         <TouchableOpacity onPress={()=>{
-//           Toast.show({
-//             type: 'info',
-//             text1: 'Logging out of your profile',
-//             position: 'center',
-//             autoHide: true,
-//             onHide: logOutFeature
-//           })
-//         }}>
-//           <Text style={{ color:"#000", fontSize: 14, fontWeight: 700 }}>Logout <FontAwesome name="caret-right" size={12} /></Text>
-//         </TouchableOpacity>
-//       </View>
-//       <View style={styles.profilecontainer}>
-//         <View style={styles.profileholder}>
-//           <Image source={innerLogo} style={styles.photo}></Image>
-//         </View>
-//       </View>
-//       <Text style={styles.profileName}>{userData && userData.firstname} {userData && userData.lastname}</Text>
-//       <View style={styles.cardTitle}>
-//         <Text style={styles.cardTitleText}>Basic Details</Text>
-//         <Link href="/" style={styles.cardLink}><FontAwesome name="pencil" size={12} /> Edit</Link>
-//       </View>
-//       <ToastManager/>
-//     </View>
-//   );
-// }
-
-// const styles = StyleSheet.create({
-//   container: {
-//     backgroundColor: "#fff",
-//     padding: 20,
-//     paddingTop: 60,
-//     flex: 1
-//   },
-//   profilecontainer: {
-//     marginTop: 20
-//   },
-//   profileholder: {
-//     height: 160,
-//     width: 160,
-//     borderRadius: 80,
-//     overflow: 'hidden',
-//     borderWidth: 4,
-//     borderColor: '#136BAB',
-//     marginLeft: 'auto',
-//     marginRight: 'auto'
-//   },
-//   photo: {
-//     height: 160,
-//     width: 160,
-//   },
-//   profileName: {
-//     textAlign: 'center',
-//     marginTop: 10,
-//     fontSize: 24,
-//     fontWeight: 800
-//   },
-//   pageTitle: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//   },
-//   cardTitle: {
-//     flexDirection: 'row',
-//     justifyContent: 'space-between',
-//     marginTop: 28
-//   },
-//   cardTitleText: {
-//     fontSize: 20,
-//     fontWeight: 800
-//   },
-//   cardLink: {
-//     color: '#136BAB',
-//     fontWeight: 800,
-//     marginTop: 4
-//   },
-//   chip: {
-//     color: '#136BAB',
-//     backgroundColor: '#136BAB44',
-//     paddingHorizontal: 8,
-//     borderRadius: 10,
-//     fontWeight: 600,
-//     fontSize: 16,
-//     textTransform: 'capitalize'
-//   },
-// });
-
-
+ 
 import { FontAwesome, Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
@@ -133,6 +17,8 @@ import ToastManager, { Toast } from 'toastify-react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
+import { auth } from '@/firebaseConfig';
+import { signOut } from 'firebase/auth';
 const innerLogo = require('@/assets/innerlogo.png');
 
 export default function CompanyProfileScreen() {
@@ -180,6 +66,32 @@ export default function CompanyProfileScreen() {
     });
   };
 
+  
+const logOutFeature = () => {
+  signOut(auth)
+    .then(() => {
+      AsyncStorage.removeItem('user_data');
+      router.replace('/welcome');
+    })
+    .catch((error) => {
+      console.log('Logout error:', error);
+      Toast.show({
+        type: 'error',
+        text1: 'Logout Failed',
+        text2: 'Please try again',
+      });
+    });
+};
+
+const handleLogout = () => {
+  Toast.show({
+    type: 'info',
+    text1: 'Logging out...',
+    position: 'center',
+    autoHide: true,
+    onHide: logOutFeature,
+  });
+};
   const openWebsite = async (url) => {
     if (!url) return;
     try {
@@ -441,7 +353,7 @@ export default function CompanyProfileScreen() {
 
         {/* Logout Button */}
         <View style={styles.logoutSection}>
-          <TouchableOpacity style={styles.logoutButton} onPress={() => router.push('/logout')}>
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
             <Ionicons name="log-out-outline" size={18} color="#dc3545" />
             <Text style={styles.logoutText}>Logout</Text>
           </TouchableOpacity>

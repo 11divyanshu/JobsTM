@@ -15,9 +15,9 @@ const JobCard = ({ job, onPress }) => {
           <Text style={styles.company}>{job.company}</Text>
         </View>
 
-        <TouchableOpacity>
+        {/* <TouchableOpacity>
           <Ionicons name="bookmark-outline" size={22} color="#333" />
-        </TouchableOpacity>
+        </TouchableOpacity> */}
       </View>
 
       <View style={styles.row}>

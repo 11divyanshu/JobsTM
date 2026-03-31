@@ -38,6 +38,8 @@ export default function RootLayout() {
          <Stack.Screen name="courseDetails" options={{ headerShown: false }} />
          <Stack.Screen name="postCourse" options={{ headerShown: false }} />
          <Stack.Screen name="editCourse" options={{ headerShown: false }} />
+         <Stack.Screen name="courseStudents" options={{ headerShown: false }} />
+         <Stack.Screen name="createReward" options={{ headerShown: false }} />
 
       </Stack>
       <StatusBar style="auto" />
